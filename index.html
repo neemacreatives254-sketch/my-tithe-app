@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TitheTracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.min.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen p-4" x-data="titheApp()">
+
+    <div class="max-w-md mx-auto bg-indigo-600 rounded-2xl p-6 text-white shadow-lg mb-6">
+        <h1 class="text-xl font-bold opacity-80">Total Tithe Pending</h1>
+        <div class="text-4xl font-black mt-2" x-text="'$' + pendingTithe().toFixed(2)"></div>
+        <p class="text-sm mt-2 opacity-70" x-text="'Total Income Logged: $' + totalIncome().toFixed(2)"></p>
+    </div>
+
+    <div class="max-w-md mx-auto bg-white rounded-xl p-6 shadow-sm mb-6 border border-gray-100">
+        <h2 class="font-bold text-gray-700 mb-4">Log New Income</h2>
+        <div class="space-y-4">
+            <input type="text" x-model="newSource" placeholder="Source (e.g. Freelance)" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+            <input type="number" x-model="newAmount" placeholder="Amount ($)" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+            <button @click="addEntry()" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-lg hover:bg-indigo-700 transition">Add Income</button>
+        </div>
+    </div>
+
+    <div class="max-w-md mx-auto">
+        <h2 class="font-bold text-gray-700 mb-3">History</h2>
+        <template x-for="(entry, index) in entries" :key="index">
+            <div class="bg-white p-4 rounded-xl shadow-sm mb-3 flex justify-between items-center border-l-4" :class="entry.paid ? 'border-green-500' : 'border-amber-500'">
+                <div>
+                    <div class="font-bold text-gray-800" x-text="entry.source"></div>
+                    <div class="text-xs text-gray-400" x-text="'Income: $' + entry.amount"></div>
+                </div>
+                <div class="text-right">
+                    <div class="font-bold text-indigo-600" x-text="'Tithe: $' + (entry.amount * 0.1).toFixed(2)"></div>
+                    <button @click="togglePaid(index)" 
+                            :class="entry.paid ? 'text-green-600 font-bold' : 'text-amber-600'" 
+                            class="text-xs uppercase tracking-wider underline" 
+                            x-text="entry.paid ? 'Paid' : 'Mark as Paid'"></button>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <script>
+        function titheApp() {
+            return {
+                newSource: '',
+                newAmount: '',
+                // Load from LocalStorage so data persists on your phone
+                entries: JSON.parse(localStorage.getItem('titheEntries') || '[]'),
+
+                addEntry() {
+                    if(!this.newSource || !this.newAmount) return;
+                    this.entries.unshift({
+                        source: this.newSource,
+                        amount: parseFloat(this.newAmount),
+                        paid: false,
+                        date: new Date().toLocaleDateString()
+                    });
+                    this.save();
+                    this.newSource = '';
+                    this.newAmount = '';
+                },
+
+                togglePaid(index) {
+                    this.entries[index].paid = !this.entries[index].paid;
+                    this.save();
+                },
+
+                totalIncome() {
+                    return this.entries.reduce((sum, e) => sum + e.amount, 0);
+                },
+
+                pendingTithe() {
+                    return this.entries
+                        .filter(e => !e.paid)
+                        .reduce((sum, e) => sum + (e.amount * 0.1), 0);
+                },
+
+                save() {
+                    localStorage.setItem('titheEntries', JSON.stringify(this.entries));
+                }
+            }
+        }
+    </script>
+</body>
+</html>
